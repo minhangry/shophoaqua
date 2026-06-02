@@ -1,0 +1,311 @@
+YÊU CẦU HỆ THỐNG (AGENT PROMPT)
+Role: Bạn là một trợ lý lập trình Android senior. Hãy tự động tạo các thư mục, file XML giao diện và file Java theo cấu trúc hệ thống "Shop Bán Hoa Quả" dưới đây.
+Ngôn ngữ: Java (Android SDK), Giao diện tiếng Việt.
+Database: SQLite (Sử dụng SQLiteOpenHelper để tối ưu cho sinh viên dễ hiểu).
+
+📂 1. CẤU TRÚC THƯ MỤC CỦA DỰ ÁN (PROJECT STRUCTURE)
+Plaintext
+com.example.fruitshop/
+│
+├── database/
+│   └── DBHelper.java
+│
+├── model/
+│   ├── Fruit.java
+│   └── CartItem.java
+│
+├── adapter/
+│   ├── FruitAdapter.java
+│   └── CartAdapter.java
+│
+└── activity/
+    ├── MainActivity.java
+    ├── DetailActivity.java
+    └── CartActivity.java
+🗃️ 2. LỚP DỮ LIỆU & DATABASE (MODEL & DATABASE)
+🔹 File: model/Fruit.java
+Java
+package com.example.fruitshop.model;
+
+import java.io.Serializable;
+
+public class Fruit implements Serializable {
+    private int id;
+    private String name;
+    private double price;
+    private String description;
+    private String imageName; // Tên file ảnh trong thư mục res/drawable
+
+    public Fruit(int id, String name, double price, String description, String imageName) {
+        this.id = id;
+        this.name = name;
+        this.price = price;
+        this.description = description;
+        this.imageName = imageName;
+    }
+
+    // Getters và Setters
+    public int getId() { return id; }
+    public String getName() { return name; }
+    public double getPrice() { return price; }
+    public String getDescription() { return description; }
+    public String getImageName() { return imageName; }
+}
+🔹 File: database/DBHelper.java
+Java
+package com.example.fruitshop.database;
+
+import android.content.Context;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+
+public class DBHelper extends SQLiteOpenHelper {
+    private static final String DATABASE_NAME = "FruitShop.db";
+    private static final int DATABASE_VERSION = 1;
+
+    public DBHelper(Context context) {
+        super(context, DATABASE_NAME, null, DATABASE_VERSION);
+    }
+
+    @Override
+    public void onCreate(SQLiteDatabase db) {
+        // Tạo bảng Hoa Quả
+        String createFruitTable = "CREATE TABLE Fruit (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                "name TEXT, " +
+                "price REAL, " +
+                "description TEXT, " +
+                "imageName TEXT)";
+        db.execSQL(createFruitTable);
+
+        // Tạo bảng Giỏ Hàng
+        String createCartTable = "CREATE TABLE Cart (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                "fruitId INTEGER, " +
+                "fruitName TEXT, " +
+                "price REAL, " +
+                "quantity INTEGER)";
+        db.execSQL(createCartTable);
+
+        // Thêm dữ liệu mẫu ban đầu
+        db.execSQL("INSERT INTO Fruit (name, price, description, imageName) VALUES ('Táo Fuji Nhật', 89000, 'Táo Fuji ngọt thanh, giòn rụm nhập khẩu từ Nhật Bản.', 'apple')");
+        db.execSQL("INSERT INTO Fruit (name, price, description, imageName) VALUES ('Xoài Cát Hòa Lộc', 65000, 'Xoài cát chín vàng, ngọt đậm đà, thơm nức.', 'mango')");
+        db.execSQL("INSERT INTO Fruit (name, price, description, imageName) VALUES ('Dâu Tây Đà Lạt', 120000, 'Dâu tây tươi ngon hái tại vườn Đà Lạt, vị chua ngọt.', 'strawberry')");
+        db.execSQL("INSERT INTO Fruit (name, price, description, imageName) VALUES ('Cam Sành Miền Tây', 35000, 'Cam sành mọng nước, giàu Vitamin C, thích hợp vắt nước.', 'orange')");
+    }
+
+    @Override
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        db.execSQL("DROP TABLE IF EXISTS Fruit");
+        db.execSQL("DROP TABLE IF EXISTS Cart");
+        onCreate(db);
+    }
+}
+🎨 3. GIAO DIỆN XML (LAYOUTS)
+🔹 File: res/layout/activity_main.xml (Màn hình chính)
+XML
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/tvTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Cửa Hàng Trái Cây Tươi"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:textColor="#2E7D32"
+        android:layout_alignParentTop="true"/>
+
+    <Button
+        android:id="@+id/btnGoToCart"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Giỏ Hàng"
+        android:backgroundTint="#FF9800"
+        android:layout_alignParentEnd="true"
+        android:layout_alignBaseline="@id/tvTitle"/>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvFruits"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_below="@id/tvTitle"
+        android:layout_marginTop="16dp"/>
+</RelativeLayout>
+🔹 File: res/layout/item_fruit.xml (Thiết kế dòng sản phẩm)
+XML
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:padding="8dp"
+    android:gravity="center_vertical">
+
+    <ImageView
+        android:id="@+id/imgFruit"
+        android:layout_width="80dp"
+        android:layout_height="80dp"
+        android:src="@mipmap/ic_launcher"
+        android:scaleType="centerCrop"/>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingStart="12dp">
+
+        <TextView
+            android:id="@+id/tvFruitName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Tên trái cây"
+            android:textSize="18sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/tvFruitPrice"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="000 đ/kg"
+            android:textColor="#E53935"
+            android:textSize="16sp"
+            android:layout_marginTop="4dp"/>
+    </LinearLayout>
+</LinearLayout>
+⚙️ 4. LOGIC XỬ LÝ (ACTIVITIES & ADAPTERS)
+🔹 File: adapter/FruitAdapter.java
+Java
+package com.example.fruitshop.adapter;
+
+import android.content.Context;
+import android.content.Intent;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.TextView;
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+import com.example.fruitshop.R;
+import com.example.fruitshop.activity.DetailActivity;
+import com.example.fruitshop.model.Fruit;
+import java.util.List;
+
+public class FruitAdapter extends RecyclerView.Adapter<FruitAdapter.FruitViewHolder> {
+    private Context context;
+    private List<Fruit> fruitList;
+
+    public FruitAdapter(Context context, List<Fruit> fruitList) {
+        this.context = context;
+        this.fruitList = fruitList;
+    }
+
+    @NonNull
+    @Override
+    public FruitViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(context).inflate(R.layout.item_fruit, parent, false);
+        return new FruitViewHolder(view);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull FruitViewHolder holder, int position) {
+        Fruit fruit = fruitList[position];
+        holder.tvName.setText(fruit.getName());
+        holder.tvPrice.setText(String.format("%,.0f đ/kg", fruit.getPrice()));
+
+        // Lấy ID ảnh từ tên file trong drawable
+        int imageId = context.getResources().getIdentifier(fruit.getImageName(), "drawable", context.getPackageName());
+        if (imageId != 0) {
+            holder.imgFruit.setImageResource(imageId);
+        }
+
+        // Bắt sự kiện click để xem chi tiết
+        holder.itemView.setOnClickListener(v -> {
+            Intent intent = new Intent(context, DetailActivity.class);
+            intent.putExtra("fruit_data", fruit);
+            context.startActivity(intent);
+        });
+    }
+
+    @Override
+    public int getItemCount() { return fruitList.size(); }
+
+    public static class FruitViewHolder extends RecyclerView.ViewHolder {
+        ImageView imgFruit;
+        TextView tvName, tvPrice;
+
+        public FruitViewHolder(@NonNull View itemView) {
+            super(itemView);
+            imgFruit = itemView.findViewById(R.id.imgFruit);
+            tvName = itemView.findViewById(R.id.tvFruitName);
+            tvPrice = itemView.findViewById(R.id.tvFruitPrice);
+        }
+    }
+}
+🔹 File: activity/MainActivity.java
+Java
+package com.example.fruitshop.activity;
+
+import android.content.Intent;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.os.Bundle;
+import android.widget.Button;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import com.example.fruitshop.R;
+import com.example.fruitshop.adapter.FruitAdapter;
+import com.example.fruitshop.database.DBHelper;
+import com.example.fruitshop.model.Fruit;
+import java.util.ArrayList;
+import java.util.List;
+
+public class MainActivity extends AppCompatActivity {
+    private RecyclerView rvFruits;
+    private FruitAdapter adapter;
+    private List<Fruit> fruitList;
+    private DBHelper dbHelper;
+
+    @Override
+    protected void onCreate(Bundle Bundle) {
+        super.onCreate(Bundle);
+        setContentView(R.layout.activity_main);
+
+        rvFruits = findViewById(R.id.rvFruits);
+        Button btnGoToCart = findViewById(R.id.btnGoToCart);
+        dbHelper = new DBHelper(this);
+        fruitList = new ArrayList<>();
+
+        loadFruitsFromDatabase();
+
+        rvFruits.setLayoutManager(new LinearLayoutManager(this));
+        adapter = new FruitAdapter(this, fruitList);
+        rvFruits.setAdapter(adapter);
+
+        btnGoToCart.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, CartActivity.class)));
+    }
+
+    private void loadFruitsFromDatabase() {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT * FROM Fruit", null);
+        if (cursor.moveToFirst()) {
+            do {
+                fruitList.add(new Fruit(
+                        cursor.getInt(0),
+                        cursor.getString(1),
+                        cursor.getDouble(2),
+                        cursor.getString(3),
+                        cursor.getString(4)
+                ));
+            } while (cursor.moveToNext());
+        }
+        cursor.close();
+    }
+}

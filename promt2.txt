@@ -1,0 +1,1 @@
+bổ sung thêm nút back ở các trang;đổi nút mua hàng thành icon giỏ hàng. Thêm chức năng: người dùng tiến hành mua hàng ở giỏ hàng thì sẽ cho người dùng nhập số điện thoại, tên, địa chỉ.thêm lịch sử mua hàng. cải thiện giao diện cho đẹp mắt
